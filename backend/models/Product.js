@@ -1,6 +1,6 @@
 const mongoose = require("mongoose");
 
-const productSchema = new mongooseSchema(
+const productSchema = new mongoose.Schema(
   {
     name: {
       type: String,
@@ -39,7 +39,7 @@ const productSchema = new mongooseSchema(
       type: [String],
       required: true,
     },
-    color: {
+    colors: {
       type: [String],
       required: true,
     },
@@ -96,7 +96,7 @@ const productSchema = new mongooseSchema(
     metaKeywords: {
       type: String,
     },
-    dimension: {
+    dimensions: {
       length: Number,
       width: Number,
       height: Number,
