@@ -79,7 +79,7 @@ const adminProductSlice = createSlice({
     .addCase(createProduct.fulfilled, (state, action) => {
       state.products.push(action.payload);
     })
-    .addCase(createProduct.fulfilled, (state, action) => {
+    .addCase(updateProduct.fulfilled, (state, action) => {
       const index = state.products.findIndex(
         (product) => product._id === action.payload._id
       );
