@@ -1,4 +1,4 @@
-import {createSlice, createAsyncThunk} from "@reduxks/toolkit";
+import {createSlice, createAsyncThunk} from "@reduxjs/toolkit";
 import axios from "axios";
 
 export const fetchProductsByFilters = createAsyncThunk(
@@ -134,7 +134,7 @@ export const productsSlice = createSlice({
         state.loading = false;
         const updatedProduct = action.payload;
         const index = state.products.findIndex(
-          (product) => product._id === updateProduct._id
+          (product) => product._id === updatedProduct._id
         );
         if(index !== -1) {
           state.products[index] = updateProduct;
