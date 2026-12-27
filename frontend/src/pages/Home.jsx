@@ -1,4 +1,4 @@
-import React from "react";
+import React, {useEffect, useState} from "react";
 import Hero from "../components/Layout/Hero";
 import GenderCollectionSection from "../components/Products/GenderCollectionSection";
 import NewArrivals from "../components/Products/NewArrivals";
@@ -6,6 +6,8 @@ import ProductDetails from "../components/Products/ProductDetails";
 import ProductGrid from "../components/Products/ProductGrid";
 import FeatureCollection from "../components/Products/FeatureCollection";
 import FeaturesSection from "../components/Products/FeaturesSection";
+import axios from "axios";
+import { fetchProductsByFilters } from "../redux/slices/productSlice";
 import {useDispatch, useSelector} from "react-redux";
 
 const Home = () => {
