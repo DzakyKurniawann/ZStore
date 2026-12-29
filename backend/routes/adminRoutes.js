@@ -9,7 +9,7 @@ router.get("/", protect, admin, async(req, res) => {
     const users = await User.find();
     res.json(users);
   } catch(error) {
-    console.error(error);
+    console.error("Server operation failed");
     res.status(500).json({message: "Server Error"});
   }
 });
@@ -17,8 +17,20 @@ router.get("/", protect, admin, async(req, res) => {
 router.post("/", protect, admin, async(req, res) => {
   const {name, email, password, role} = req.body;
 
+  if(
+    typeof name !== "string" ||
+    name.trim().length < 2 ||
+    typeof email !== "string" ||
+    !/.+\@.+\..+/.test(email) ||
+    typeof password !== "string" ||
+    password.length < 6 ||
+    !["customer", "admin"].includes(role)
+  ) {
+    return res.status(400).json({message: "Invalid user details"});
+  }
+
   try {
-    let user = await User.findOne({email});
+    let user = await User.findOne({email: email.toLowerCase()});
 
     if(user) {
       return res.status(409).json({
@@ -28,7 +40,7 @@ router.post("/", protect, admin, async(req, res) => {
 
     user = new User({
       name,
-      email,
+      email: email.toLowerCase(),
       password,
       role: role || "customer",
     });
@@ -41,7 +53,7 @@ router.post("/", protect, admin, async(req, res) => {
     });
 
   } catch(error) {
-    console.error(error);
+    console.error("Server operation failed");
     res.status(500).json({
       message: "Server Error"
     });
@@ -51,12 +63,25 @@ router.post("/", protect, admin, async(req, res) => {
 
 router.put("/:id", protect, admin, async(req, res) => {
   try {
+    if(
+      req.body.email &&
+      (typeof req.body.email !== "string" || !/.+\@.+\..+/.test(req.body.email))
+    ) {
+      return res.status(400).json({message: "Invalid email"});
+    }
+
+    if(req.body.role && !["customer", "admin"].includes(req.body.role)) {
+      return res.status(400).json({message: "Invalid role"});
+    }
+
     const user = await User.findById(req.params.id);
 
     if (user) {
-      if (req.body.email && req.body.email !== user.email) {
+      const normalizedEmail = req.body.email?.toLowerCase();
+
+      if (normalizedEmail && normalizedEmail !== user.email) {
         const emailExists = await User.findOne({
-          email: req.body.email
+          email: normalizedEmail
         });
 
         if (emailExists) {
@@ -67,7 +92,7 @@ router.put("/:id", protect, admin, async(req, res) => {
       }
 
       user.name = req.body.name || user.name;
-      user.email = req.body.email || user.email;
+      user.email = normalizedEmail || user.email;
       user.role = req.body.role || user.role;
 
       const updatedUser = await user.save();
@@ -84,7 +109,7 @@ router.put("/:id", protect, admin, async(req, res) => {
     }
 
   } catch(error) {
-    console.error(error);
+    console.error("Server operation failed");
     res.status(500).json({
       message: "Server Error"
     });
@@ -101,7 +126,7 @@ router.delete("/:id", protect, admin, async(req, res) => {
       res.status(404).json({message: "User not found"});
     }
   } catch(error) {
-    console.error(error);
+    console.error("Server operation failed");
     res.status(500).json({message: "Server Error"});
   }
 });
