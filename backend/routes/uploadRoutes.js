@@ -3,6 +3,7 @@ const express = require("express");
 const multer = require("multer");
 const cloudinary = require("cloudinary").v2;
 const streamifier = require("streamifier");
+const { protect, admin } = require("../middleware/authMiddleware");
 
 const router = express.Router();
 
@@ -15,9 +16,19 @@ cloudinary.config({
 });
 
 const storage = multer.memoryStorage();
-const upload = multer({ storage });
+const upload = multer({
+  storage,
+  limits: { fileSize: 5 * 1024 * 1024 },
+  fileFilter(req, file, callback) {
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.mimetype)) {
+      callback(new Error("Only JPEG, PNG, and WebP images are allowed"));
+      return;
+    }
+    callback(null, true);
+  },
+});
 
-router.post("/", upload.single("image"), async (req, res) => {
+router.post("/", protect, admin, upload.single("image"), async (req, res) => {
   try {
     if (!req.file) {
       return res.status(400).json({
@@ -48,7 +59,7 @@ router.post("/", upload.single("image"), async (req, res) => {
     });
 
   } catch (error) {
-    console.error(error);
+    console.error("Server operation failed");
 
     res.status(500).json({
       message: "Server Error"

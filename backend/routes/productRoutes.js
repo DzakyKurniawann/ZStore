@@ -4,6 +4,9 @@ const { protect, admin } = require("../middleware/authMiddleware");
 
 const router = express.Router();
 
+const escapeRegex = (value) =>
+  value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
 router.post("/", protect, admin, async (req, res) => {
   try {
     const {
@@ -27,6 +30,27 @@ router.post("/", protect, admin, async (req, res) => {
       weight,
       sku,
     } = req.body;
+
+    if(
+      !name ||
+      !description ||
+      !Number.isFinite(Number(price)) ||
+      Number(price) <= 0 ||
+      !Number.isInteger(Number(countInStock)) ||
+      Number(countInStock) < 0 ||
+      !category ||
+      !collections ||
+      !sku ||
+      !Array.isArray(sizes) ||
+      sizes.length === 0 ||
+      !Array.isArray(colors) ||
+      colors.length === 0 ||
+      !Array.isArray(images) ||
+      images.length === 0
+    ) {
+      return res.status(400).json({message: "Invalid product details"});
+    }
+
     const product = new Product({
       name,
       description,
@@ -53,7 +77,7 @@ router.post("/", protect, admin, async (req, res) => {
     const createdProduct = await product.save();
     res.status(201).json(createdProduct);
   } catch (error) {
-    console.error(error);
+    console.error("Server operation failed");
     res.status(500).send("Server Error");
   }
 });
@@ -81,6 +105,19 @@ router.put("/:id", protect, admin, async (req, res) => {
       weight,
       sku,
     } = req.body;
+
+    if(
+      (price !== undefined &&
+        (!Number.isFinite(Number(price)) || Number(price) <= 0)) ||
+      (countInStock !== undefined &&
+        (!Number.isInteger(Number(countInStock)) || Number(countInStock) < 0)) ||
+      (sizes !== undefined && (!Array.isArray(sizes) || sizes.length === 0)) ||
+      (colors !== undefined && (!Array.isArray(colors) || colors.length === 0)) ||
+      (images !== undefined && (!Array.isArray(images) || images.length === 0)) ||
+      (gender !== undefined && !["Men", "Women", "Unisex"].includes(gender))
+    ) {
+      return res.status(400).json({message: "Invalid product details"});
+    }
 
     const product = await Product.findById(req.params.id);
 
@@ -113,7 +150,7 @@ router.put("/:id", protect, admin, async (req, res) => {
       res.status(404).json({ message: "Product not found" });
     }
   } catch (error) {
-    console.error(error);
+    console.error("Server operation failed");
     res.status(500).send("Server Error");
   }
 });
@@ -129,7 +166,7 @@ router.delete("/:id", protect, admin, async (req, res) => {
       res.status(404).json({ message: "Product not found" });
     }
   } catch (error) {
-    console.error(error);
+    console.error("Server operation failed");
     res.status(500).send("Server Error");
   }
 });
@@ -152,6 +189,13 @@ router.get("/", async (req, res) => {
     } = req.query;
 
     let query = {};
+
+    if(
+      (minPrice && !Number.isFinite(Number(minPrice))) ||
+      (maxPrice && !Number.isFinite(Number(maxPrice)))
+    ) {
+      return res.status(400).json({message: "Invalid price range"});
+    }
 
     if (collection && collection.toLocaleLowerCase() !== "all") {
       query.collections = collection;
@@ -189,8 +233,8 @@ router.get("/", async (req, res) => {
 
     if (search) {
       query.$or = [
-        { name: { $regex: search, $options: "i" } },
-        { description: { $regex: search, $options: "i" } },
+        { name: { $regex: escapeRegex(search), $options: "i" } },
+        { description: { $regex: escapeRegex(search), $options: "i" } },
       ];
     }
 
@@ -216,7 +260,7 @@ router.get("/", async (req, res) => {
       .limit(Number(limit) || 0);
     res.json(products);
   } catch (error) {
-    console.error(error);
+    console.error("Server operation failed");
     res.status(500).send("Server Error");
   }
 });
@@ -230,7 +274,7 @@ router.get("/best-seller", async (req, res) => {
       res.status(404).json({ message: "No best seller found" });
     }
   } catch (error) {
-    console.error(error);
+    console.error("Server operation failed");
     res.status(500).send("Server Error");
   }
 });
@@ -240,21 +284,7 @@ router.get("/new-arrivals", async (req, res) => {
     const newArrivals = await Product.find().sort({ createdAt: -1 }).limit(8);
     res.json(newArrivals);
   } catch (error) {
-    console.error(error);
-    res.status(500).send("Server Error");
-  }
-});
-
-router.get("/:id", async (req, res) => {
-  try {
-    const product = await Product.findById(req.params.id);
-    if (product) {
-      res.json(product);
-    } else {
-      res.status(404).json({ message: "Product not fount" });
-    }
-  } catch (error) {
-    console.error(error);
+    console.error("Server operation failed");
     res.status(500).send("Server Error");
   }
 });
@@ -276,7 +306,21 @@ router.get("/similar/:id", async (req, res) => {
 
     res.json(similarProducts);
   } catch (error) {
-    console.error(error);
+    console.error("Server operation failed");
+    res.status(500).send("Server Error");
+  }
+});
+
+router.get("/:id", async (req, res) => {
+  try {
+    const product = await Product.findById(req.params.id);
+    if (product) {
+      res.json(product);
+    } else {
+      res.status(404).json({ message: "Product not found" });
+    }
+  } catch (error) {
+    console.error("Server operation failed");
     res.status(500).send("Server Error");
   }
 });

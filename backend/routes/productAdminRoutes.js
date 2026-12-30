@@ -9,7 +9,7 @@ router.get("/", protect, admin, async(req, res) => {
     const products = await Product.find({});
     res.json(products);
   } catch(error) {
-    console.error(error);
+    console.error("Server operation failed");
     res.status(500).json({message: "Server Error"});
   }
 })
