@@ -11,7 +11,7 @@ router.get("/my-orders", protect, async(req, res) => {
     });
     res.json(orders);
   } catch(error) {
-    console.error(error);
+    console.error("Server operation failed");
     res.status(500).json({message: "Server Error"});
   }
 });
@@ -26,9 +26,16 @@ router.get("/:id", protect, async(req, res) => {
       return res.status(404).json({message: "Order not found"})
     }
 
+    if(
+      order.user._id.toString() !== req.user._id.toString() &&
+      req.user.role !== "admin"
+    ) {
+      return res.status(403).json({message: "Not authorized"});
+    }
+
     res.json(order);
   } catch(error) {
-    console.error(error);
+    console.error("Server operation failed");
     res.status(500).json({message: "Server Error"});
   }
 });

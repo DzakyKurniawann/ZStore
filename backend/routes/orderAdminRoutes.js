@@ -9,17 +9,22 @@ router.get("/", protect, admin, async(req, res) => {
     const orders = await Order.find({}).populate("user", "name email");
     res.json(orders);
   } catch(error) {
-    console.error(error);
+    console.error("Server operation failed");
     res.status(500).json({message: "Server Error"});
   }
 })
 
 router.put("/:id", protect, admin, async(req, res) => {
   try {
+    const validStatuses = ["Processing", "Shipped", "Delivered", "Canceled"];
+    if(!validStatuses.includes(req.body.status)) {
+      return res.status(400).json({message: "Invalid order status"});
+    }
+
     const order = await Order.findById(req.params.id);
     if(order) {
       order.status = req.body.status || order.status;
-      order.isDelivered = req.body.status === "Delivered" ? true : order.deliveredAt;
+      order.isDelivered = req.body.status === "Delivered";
       order.deliveredAt = req.body.status === "Delivered" ? Date.now() : order.deliveredAt;
 
       const updateOrder = await order.save();
@@ -28,7 +33,7 @@ router.put("/:id", protect, admin, async(req, res) => {
       res.status(404).json({message: "Order not found"});
     }
   } catch(error) {
-    console.error(error);
+    console.error("Server operation failed");
     res.status(500).json({message: "Server Error"});
   }
 });
@@ -43,7 +48,7 @@ router.delete("/:id", protect, admin, async(req, res) => {
       res.status(404).json({message: "Order not found"});
     }
   } catch(error) {
-    console.error(error);
+    console.error("Server operation failed");
     res.status(500).json({message: "Server Error"});
   }
 })
