@@ -1,9 +1,28 @@
 const express = require("express");
+const mongoose = require("mongoose");
 const Cart = require("../models/Cart");
 const Product = require("../models/Product");
 const { protect } = require("../middleware/authMiddleware");
 
 const router = express.Router();
+
+const optionalProtect = (req, res, next) => {
+  if(req.headers.authorization) {
+    return protect(req, res, next);
+  }
+  next();
+};
+
+const verifyUserId = (req, res, userId) => {
+  if(
+    userId &&
+    (!req.user || req.user._id.toString() !== userId)
+  ) {
+    res.status(403).json({message: "Not authorized"});
+    return false;
+  }
+  return true;
+};
 
 const getCart = async (userId, guestId) => {
   if (userId) {
@@ -14,11 +33,26 @@ const getCart = async (userId, guestId) => {
   return null;
 };
 
-router.post("/", async (req, res) => {
+router.post("/", optionalProtect, async (req, res) => {
   const { productId, quantity, size, color, guestId, userId } = req.body;
+  const parsedQuantity = Number(quantity);
+
+  if(
+    !mongoose.isValidObjectId(productId) ||
+    !Number.isInteger(parsedQuantity) ||
+    parsedQuantity < 1
+  ) {
+    return res.status(400).json({message: "Invalid cart item"});
+  }
+
+  if(!verifyUserId(req, res, userId)) return;
+
   try {
     const product = await Product.findById(productId);
     if (!product) return res.status(404).json({ message: "Product not found" });
+    if(!product.sizes.includes(size) || !product.colors.includes(color)) {
+      return res.status(400).json({message: "Invalid size or color"});
+    }
 
     let cart = await getCart(userId, guestId);
 
@@ -31,7 +65,7 @@ router.post("/", async (req, res) => {
       );
 
       if (productIndex > -1) {
-        cart.products[productIndex].quantity += quantity;
+        cart.products[productIndex].quantity += parsedQuantity;
       } else {
         cart.products.push({
           productId,
@@ -40,7 +74,7 @@ router.post("/", async (req, res) => {
           price: product.price,
           size,
           color,
-          quantity,
+          quantity: parsedQuantity,
         });
       }
 
@@ -66,18 +100,29 @@ router.post("/", async (req, res) => {
             quantity
           }
         ],
-        totalPrice: product.price * quantity,
+        totalPrice: product.price * parsedQuantity,
       });
       return res.status(201).json(newCart);
     }
   } catch (error) {
-    console.error(error);
+    console.error("Server operation failed");
     res.status(500).json({message: "Server Error"})
   }
 });
 
-router.put("/", async(req, res) => {
+router.put("/", optionalProtect, async(req, res) => {
   const {productId, quantity, size, color, guestId, userId} = req.body;
+  const parsedQuantity = Number(quantity);
+
+  if(
+    !mongoose.isValidObjectId(productId) ||
+    !Number.isInteger(parsedQuantity) ||
+    parsedQuantity < 0
+  ) {
+    return res.status(400).json({message: "Invalid cart item"});
+  }
+
+  if(!verifyUserId(req, res, userId)) return;
 
   try{
     let cart = await getCart(userId, guestId);
@@ -86,8 +131,8 @@ router.put("/", async(req, res) => {
     const productIndex = cart.products.findIndex((p) => p.productId.toString() === productId && p.size === size && p.color === color) 
 
     if(productIndex > -1) {
-      if(quantity > 0) {
-        cart.products[productIndex].quantity = quantity;
+      if(parsedQuantity > 0) {
+        cart.products[productIndex].quantity = parsedQuantity;
       } else {
         cart.products.splice(productIndex, 1);
       }
@@ -102,13 +147,14 @@ router.put("/", async(req, res) => {
       return res.status(404).json({message: "Product not found in cart"})
     }
   } catch(error) {
-    console.error(error);
+    console.error("Server operation failed");
     res.status(500).json({message: "Server Error"});
   }
 })
 
-router.delete("/", async(req, res) => {
+router.delete("/", optionalProtect, async(req, res) => {
   const {productId, size, color, guestId, userId} = req.body;
+  if(!verifyUserId(req, res, userId)) return;
   try {
     let cart = await getCart(userId, guestId);
 
@@ -130,23 +176,24 @@ router.delete("/", async(req, res) => {
       return res.status(404).json({message: "Product not found in cart"})
     }
   } catch(error) {
-    console.error(error);
+    console.error("Server operation failed");
     res.status(500).json({message: "Server Error"});
   }
 })
 
-router.get("/", async(req, res) => {
+router.get("/", optionalProtect, async(req, res) => {
   const {userId, guestId} = req.query;
+  if(!verifyUserId(req, res, userId)) return;
 
   try {
     const cart = await getCart(userId, guestId);
     if(cart) {
       res.json(cart);
     } else {
-      res.status(404).json({message: "Cart not found"});
+      res.json({products: [], totalPrice: 0});
     } 
   } catch (error) {
-    console.error(error);
+    console.error("Server operation failed");
     res.status(500).json({message: "Server Error"});
   }
 })
@@ -182,7 +229,7 @@ router.post("/merge", protect, async(req, res) => {
         try {
           await Cart.findOneAndDelete({guestId});
         } catch(error) {
-          console.error("Error deleting guest cart: ", error);
+          console.error("Failed to delete guest cart");
         }
         res.status(200).json(userCart);
       } else {
@@ -199,7 +246,7 @@ router.post("/merge", protect, async(req, res) => {
       res.status(404).json({message: "Guest cart not found"})
     }
   } catch(error) {
-    console.error(error);
+    console.error("Server operation failed");
     res.status(500).json({message: "Server Error"});
   }
 })
