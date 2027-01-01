@@ -2,8 +2,13 @@ import {createSlice, createAsyncThunk} from "@reduxjs/toolkit";
 import axios from "axios";
 
 const loadCartFromStorage = () => {
-  const storedCart = localStorage.getItem("cart");
-  return storedCart ? JSON.parse(storedCart) : {products: []};
+  try {
+    const storedCart = localStorage.getItem("cart");
+    return storedCart ? JSON.parse(storedCart) : {products: []};
+  } catch {
+    localStorage.removeItem("cart");
+    return {products: []};
+  }
 };
 
 const saveCartToStorage = (cart) => {
@@ -16,12 +21,15 @@ export const fetchCart = createAsyncThunk("cart/fetchCart", async({userId, guest
       `${import.meta.env.VITE_BACKEND_URL}/api/cart`,
       {
         params: {userId, guestId},
+        headers: userId
+          ? {Authorization: `Bearer ${localStorage.getItem("userToken")}`}
+          : undefined,
       }
     );
     return response.data;
   } catch(error) {
     console.error(error);
-    return rejectWithValue(error.response.data);
+    return rejectWithValue(error.response?.data || {message: "Failed to fetch cart"});
   }
 });
 
@@ -34,10 +42,14 @@ export const addToCart = createAsyncThunk("cart/addToCart", async({productId, qu
       color,
       guestId,
       userId,
+    }, {
+      headers: userId
+        ? {Authorization: `Bearer ${localStorage.getItem("userToken")}`}
+        : undefined,
     });
     return response.data; 
   } catch(error) {
-    return rejectWithValue(error.response.data);
+    return rejectWithValue(error.response?.data || {message: "Failed to add to cart"});
   }
 });
 
@@ -51,10 +63,14 @@ export const updateCartItemQuantity = createAsyncThunk(
       color,
       guestId,
       userId,
+    }, {
+      headers: userId
+        ? {Authorization: `Bearer ${localStorage.getItem("userToken")}`}
+        : undefined,
     });
     return response.data; 
   } catch(error) {
-    return rejectWithValue(error.response.data);
+    return rejectWithValue(error.response?.data || {message: "Failed to update cart"});
   }
 });
 
@@ -63,12 +79,15 @@ export const removeFromCart = createAsyncThunk(
   try {
     const response = await axios({
       method: "DELETE",
-      url: `${import.meta.env.VITE_BACKEND_URL}/url/cart`,
+      url: `${import.meta.env.VITE_BACKEND_URL}/api/cart`,
       data: {productId, guestId, userId, size, color},
+      headers: userId
+        ? {Authorization: `Bearer ${localStorage.getItem("userToken")}`}
+        : undefined,
     });
     return response.data; 
   } catch(error) {
-    return rejectWithValue(error.response.data);
+    return rejectWithValue(error.response?.data || {message: "Failed to remove item"});
   }
 });
 
@@ -76,7 +95,7 @@ export const mergeCart = createAsyncThunk(
   "cart/mergeCart", async({guestId, user}, {rejectWithValue}) => {
   try {
     const response = await axios.post(
-      `${import.meta.env.VITE_BACKEND_URL}/url/cart`,
+      `${import.meta.env.VITE_BACKEND_URL}/api/cart/merge`,
       {guestId, user},
       {
         headers: {
@@ -86,7 +105,7 @@ export const mergeCart = createAsyncThunk(
     );
     return response.data; 
   } catch(error) {
-    return rejectWithValue(error.response.data);
+    return rejectWithValue(error.response?.data || {message: "Failed to merge cart"});
   }
 });
 
@@ -111,7 +130,7 @@ const cartSlice = createSlice({
       })
       .addCase(fetchCart.fulfilled, (state, action) => {
         state.loading = false;
-        state.products = action.payload;
+        state.cart = action.payload;
         saveCartToStorage(action.payload);
       })
       .addCase(fetchCart.rejected, (state, action) => {
@@ -124,7 +143,7 @@ const cartSlice = createSlice({
       })
       .addCase(addToCart.fulfilled, (state, action) => {
         state.loading = false;
-        state.selectedProduct = action.payload;
+        state.cart = action.payload;
         saveCartToStorage(action.payload);
       })
       .addCase(addToCart.rejected, (state, action) => {
@@ -137,7 +156,7 @@ const cartSlice = createSlice({
       })
       .addCase(updateCartItemQuantity.fulfilled, (state, action) => {
         state.loading = false;
-        state.selectedProduct = action.payload;
+        state.cart = action.payload;
         saveCartToStorage(action.payload);
       })
       .addCase(updateCartItemQuantity.rejected, (state, action) => {
@@ -150,7 +169,7 @@ const cartSlice = createSlice({
       })
       .addCase(removeFromCart.fulfilled, (state, action) => {
         state.loading = false;
-        state.products = action.payload;
+        state.cart = action.payload;
         saveCartToStorage(action.payload);
       })
       .addCase(removeFromCart.rejected, (state, action) => {
@@ -163,7 +182,7 @@ const cartSlice = createSlice({
       })
       .addCase(mergeCart.fulfilled, (state, action) => {
         state.loading = false;
-        state.products = action.payload;
+        state.cart = action.payload;
         saveCartToStorage(action.payload);
       })
       .addCase(mergeCart.rejected, (state, action) => {
