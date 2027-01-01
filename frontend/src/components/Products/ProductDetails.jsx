@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import ProductGrid from "./ProductGrid";
 import { useParams } from "react-router-dom";
@@ -7,6 +7,7 @@ import {
   fetchProductDetails,
   fetchSimilarProducts,
 } from "../../redux/slices/productSlice";
+import { addToCart } from "../../redux/slices/cartSlice";
 
 const ProductDetails = ({ productId }) => {
   const { id } = useParams();
@@ -16,13 +17,17 @@ const ProductDetails = ({ productId }) => {
   );
   const { user, guestId } = useSelector((state) => state.auth);
 
-  const [mainImage, setMainImage] = useState(null);
+  const [selectedImage, setSelectedImage] = useState(null);
   const [selectedSize, setSelectedSize] = useState("");
   const [selectedColor, setSelectedColor] = useState("");
   const [quantity, setQuantity] = useState(1);
   const [isButtonDisabled, setIsButtonDisabled] = useState(false);
 
   const productFetchId = productId || id;
+  const mainImage =
+    selectedImage?.productId === productFetchId
+      ? selectedImage.url
+      : selectedProduct?.images?.[0]?.url || null;
 
   useEffect(() => {
     if (productFetchId) {
@@ -30,12 +35,6 @@ const ProductDetails = ({ productId }) => {
       dispatch(fetchSimilarProducts({ id: productFetchId }));
     }
   }, [dispatch, productFetchId]);
-
-  useEffect(() => {
-    if (selectedProduct?.images?.length > 0) {
-      setMainImage(selectedProduct.images[0].url);
-    }
-  }, [selectedProduct]);
 
   const handleQuantityChange = (action) => {
     if (action === "plus") setQuantity((prev) => prev + 1);
@@ -92,7 +91,9 @@ const ProductDetails = ({ productId }) => {
                   src={image.url}
                   alt={image.altText || `Thumbnail ${index}`}
                   className={`w-20 h-20 object-cover rounded-lg cursor-pointer border ${mainImage === image.url ? "border-black" : "border-gray-300"}`}
-                  onClick={() => setMainImage(image.url)}
+                  onClick={() =>
+                    setSelectedImage({ productId: productFetchId, url: image.url })
+                  }
                 />
               ))}
             </div>
@@ -114,7 +115,9 @@ const ProductDetails = ({ productId }) => {
                   src={image.url}
                   alt={image.altText || `Thumbnail ${index}`}
                   className={`w-20 h-20 object-cover rounded-lg cursor-pointer border ${mainImage === image.url ? "border-black" : "border-gray-300"}`}
-                  onClick={() => setMainImage(image.url)}
+                  onClick={() =>
+                    setSelectedImage({ productId: productFetchId, url: image.url })
+                  }
                 />
               ))}
             </div>
@@ -144,6 +147,7 @@ const ProductDetails = ({ productId }) => {
                     <button
                       key={color}
                       onClick={() => setSelectedColor(color)}
+                      aria-label={`Select ${color}`}
                       className={`w-8 h-8 rounded-full border ${selectedColor === color ? "border-4 border-black" : "border-gray-300"}`}
                       style={{
                         backgroundColor: color.toLocaleLowerCase(),

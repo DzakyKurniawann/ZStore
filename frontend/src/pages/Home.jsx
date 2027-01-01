@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import Hero from "../components/Layout/Hero";
 import GenderCollectionSection from "../components/Products/GenderCollectionSection";
 import NewArrivals from "../components/Products/NewArrivals";
@@ -14,6 +14,7 @@ const Home = () => {
   const dispatch = useDispatch();
   const { products, loading, error } = useSelector((state) => state.products);
   const [bestSellerProduct, setBestSellerProduct] = useState(null);
+  const [bestSellerError, setBestSellerError] = useState(null);
 
   useEffect(() => {
     dispatch(
@@ -30,7 +31,9 @@ const Home = () => {
         );
         setBestSellerProduct(response.data);
       } catch (error) {
-        console.error(error);
+        setBestSellerError(
+          error.response?.data?.message || "Failed to load the best seller",
+        );
       }
     };
     fetchBestSeller();
@@ -42,9 +45,11 @@ const Home = () => {
       <GenderCollectionSection />
       <NewArrivals />
 
-      <h2 className="text-3xl text-center font-bolf mb-4">Best Seller</h2>
+      <h2 className="text-3xl text-center font-bold mb-4">Best Seller</h2>
       {bestSellerProduct ? (
         <ProductDetails productId={bestSellerProduct._id} />
+      ) : bestSellerError ? (
+        <p className="text-center text-red-600">{bestSellerError}</p>
       ) : (
         <p className="text-center">Loading best seller product ...</p>
       )}

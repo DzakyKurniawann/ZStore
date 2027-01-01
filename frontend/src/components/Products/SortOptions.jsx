@@ -1,4 +1,3 @@
-import React from "react";
 import { useSearchParams } from "react-router-dom";
 
 const SortOptions = () => {
@@ -14,6 +13,7 @@ const SortOptions = () => {
     <div className="mb-4 flex justify-end items-center">
       <select
         id="sort"
+        aria-label="Sort products"
         onChange={handleSortChange}
         value={searchParams.get("sortBy") || ""}
         className="border p-2 rounded-md focus:outline-none"

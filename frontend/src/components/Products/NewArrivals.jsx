@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef } from "react";
 import { FiChevronLeft, FiChevronRight } from "react-icons/fi";
 import { Link } from "react-router-dom";
 import axios from "axios";
@@ -11,6 +11,8 @@ const NewArrivals = () => {
   const [canScrollRight, setCanScrollRight] = useState(true);
   const [canScrollLeft, setCanScrollLeft] = useState(true);
   const [newArrivals, setNewArrivals] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
   useEffect(() => {
     const fetchNewArrivals = async() => {
       try {
@@ -19,7 +21,9 @@ const NewArrivals = () => {
         );
         setNewArrivals(response.data);
       } catch (error) {
-        console.error(error);
+        setError(error.response?.data?.message || "Failed to load new arrivals");
+      } finally {
+        setLoading(false);
       }
     };
     fetchNewArrivals();
@@ -81,6 +85,7 @@ const NewArrivals = () => {
         <div className="absolute right-0 -bottom-7.5 flex space-x-2">
           <button
             onClick={() => scroll("left")}
+            aria-label="Scroll new arrivals left"
             disabled={!canScrollLeft}
             className={`p-2 rounded border ${canScrollLeft ? "bg-white text-black" : "bg-gray-200 text-gray-400 cursor-not-allowed"}`}
           >
@@ -88,6 +93,7 @@ const NewArrivals = () => {
           </button>
           <button
             onClick={() => scroll("right")}
+            aria-label="Scroll new arrivals right"
             disabled={!canScrollRight}
             className={`p-2 rounded border ${canScrollRight ? "bg-white text-black" : "bg-gray-200 text-gray-400 cursor-not-allowed"}`}
           >
@@ -96,6 +102,12 @@ const NewArrivals = () => {
         </div>
       </div>
 
+      {loading && <p className="text-center">Loading new arrivals...</p>}
+      {error && <p className="text-center text-red-600">{error}</p>}
+      {!loading && !error && newArrivals.length === 0 && (
+        <p className="text-center text-gray-600">No new arrivals found.</p>
+      )}
+      {!loading && !error && newArrivals.length > 0 && (
       <div
         ref={scrollRef}
         onMouseDown={handleMouseDown}
@@ -124,6 +136,7 @@ const NewArrivals = () => {
           </div>
         ))}
       </div>
+      )}
     </section>
   );
 };

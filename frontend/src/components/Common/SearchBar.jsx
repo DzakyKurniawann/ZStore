@@ -1,4 +1,5 @@
-import React, { useState } from "react";
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   HiMagnifyingGlass,
   HiMiniMagnifyingGlass,
@@ -6,6 +7,7 @@ import {
 } from "react-icons/hi2";
 
 const SearchBar = () => {
+  const navigate = useNavigate();
   const [searchTerm, setSearchTerm] = useState("");
   const [isOpen, setIsOpen] = useState(false);
   const handleSearchToggle = () => {
@@ -13,7 +15,7 @@ const SearchBar = () => {
   };
   const handleSearch = (e) => {
     e.preventDefault();
-    console.log("Search Term:", searchTerm);
+    navigate(`/collections/all?search=${encodeURIComponent(searchTerm.trim())}`);
     setIsOpen(false);
   }
 
@@ -33,6 +35,7 @@ const SearchBar = () => {
             />
             <button
               type="submit"
+              aria-label="Search"
               className="absolute  right-2 top-1/2 transform -translate-y-1/2 text-gray-600 hover:text-gray-800"
             >
               <HiMagnifyingGlass className="h-6 w-6" />
@@ -41,13 +44,14 @@ const SearchBar = () => {
           <button
             type="button"
             onClick={handleSearchToggle}
+            aria-label="Close search"
             className="absolute right-4 top-1/2 transform -translate-y-1/2 text-gray-600 hover:text-gray-800"
           >
             <HiMiniXMark className="h-6 w-6 " />
           </button>
         </form>
       ) : (
-        <button onClick={handleSearchToggle}>
+        <button onClick={handleSearchToggle} aria-label="Open search">
           <HiMiniMagnifyingGlass className="h-6 w-6" />
         </button>
       )}

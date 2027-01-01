@@ -1,21 +1,24 @@
-import React, { useEffect, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
 
 const FilterSidebar = () => {
   const [searchParams, setSearchParams] = useSearchParams();
-  const navigate = useNavigate();
+  const params = Object.fromEntries([...searchParams]);
   const [filters, setFilters] = useState({
-    category: "",
-    gender: "",
-    color: "",
-    size: [],
-    material: [],
-    brand: [],
-    minPrice: 0,
-    maxPrice: 100,
+    category: params.category || "",
+    gender: params.gender || "",
+    color: params.color || "",
+    size: params.size ? params.size.split(",") : [],
+    material: params.material ? params.material.split(",") : [],
+    brand: params.brand ? params.brand.split(",") : [],
+    minPrice: params.minPrice || 0,
+    maxPrice: params.maxPrice || 100,
   });
 
-  const [priceRange, setPriceRange] = useState([0, 100]);
+  const [priceRange, setPriceRange] = useState([
+    0,
+    params.maxPrice || 100,
+  ]);
 
   const categories = ["Top Wear", "Bottom Wear"];
   const colors = [
@@ -49,22 +52,7 @@ const FilterSidebar = () => {
     "Fashionista",
     "ChicStyle",
   ];
-  const genders = ["Man", "Women"];
-
-  useEffect(() => {
-    const params = Object.fromEntries([...searchParams]);
-    setFilters({
-      category: params.category || "",
-      gender: params.gender || "",
-      color: params.color || "",
-      size: params.size ? params.size.split(",") : [],
-      material: params.material ? params.material.split(",") : [],
-      brand: params.brand ? params.brand.split(",") : [],
-      minPrice: params.minPrice || 0,
-      maxPrice: params.maxPrice || 100,
-    });
-    setPriceRange([0, params.maxPrice || 100]);
-  }, [searchParams]);
+  const genders = ["Men", "Women"];
 
   const handleFilterChange = (e) => {
     const { name, value, checked, type } = e.target;
@@ -93,14 +81,13 @@ const FilterSidebar = () => {
       }
     });
     setSearchParams(params);
-    navigate(`?${params.toString()}`);
   };
 
   const handlePriceChange = (e) => {
     const newPrice = e.target.value;
     setPriceRange([0, newPrice]);
     const newFilters = { ...filters, minPrice: 0, maxPrice: newPrice };
-    setFilters(filters);
+    setFilters(newFilters);
     updateURLParams(newFilters);
   };
 
@@ -149,6 +136,7 @@ const FilterSidebar = () => {
               key={color}
               name="color"
               value={color}
+              aria-label={`Filter by ${color}`}
               onClick={handleFilterChange}
               className={`h-8 w-8 rounded-full border border-gray-300 cursor-pointer transition hover:scale-105 ${filters.color === color ? "ring-2 ring-blue-500" : ""}`}
               style={{ backgroundColor: color.toLowerCase() }}

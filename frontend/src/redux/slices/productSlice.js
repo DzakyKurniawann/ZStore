@@ -137,7 +137,7 @@ export const productsSlice = createSlice({
           (product) => product._id === updatedProduct._id
         );
         if(index !== -1) {
-          state.products[index] = updateProduct;
+          state.products[index] = updatedProduct;
         }
       })
       .addCase(updateProduct.rejected, (state, action) => {
