@@ -1,17 +1,34 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import login from "../assets/login.webp";
 import {loginUser} from "../redux/slices/authSlice";
-import {useDispatch} from "react-redux";
+import {mergeCart} from "../redux/slices/cartSlice";
+import {useDispatch, useSelector} from "react-redux";
+import {useNavigate} from "react-router-dom";
 
 const Login = () => {
   const [email, setEmail] = useState("");
   const [password, setPawssword] = useState("");
   const dispatch = useDispatch();
+  const navigate = useNavigate();
+  const {loading, error, guestId} = useSelector((state) => state.auth);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    dispatch(loginUser({ email, password }));
+    let user;
+    try {
+      user = await dispatch(loginUser({ email, password })).unwrap();
+    } catch (loginError) {
+      console.error(loginError);
+      return;
+    }
+
+    try {
+      await dispatch(mergeCart({ guestId, user })).unwrap();
+    } catch (loginError) {
+      console.error(loginError);
+    }
+    navigate("/");
   };
 
   return (
@@ -22,7 +39,7 @@ const Login = () => {
           className="w-full max-w-md bg-white p-8 rounded-lg border shadow-sm"
         >
           <div className="flex justify-center mb-6">
-            <h2 className="text-xl font-medium">Rabbit</h2>
+            <h2 className="text-xl font-medium">ZStore</h2>
           </div>
           <h2 className="text-xl font-bold text-center mb-6">Hey there!</h2>
           <p className="text-center mb-6">
@@ -35,6 +52,7 @@ const Login = () => {
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
+              required
               className="w-full p-2 border rounded"
               placeholder="Enter your email address"
             />
@@ -46,6 +64,7 @@ const Login = () => {
               type="password"
               value={password}
               onChange={(e) => setPawssword(e.target.value)}
+              required
               className="w-full p-2 border rounded"
               placeholder="Enter your password"
             />
@@ -55,8 +74,9 @@ const Login = () => {
             type="submit"
             className="w-full bg-black text-white p-2 rounded-lg font-semibold hover:bg-gray-800 transition"
           >
-            Sign In
+            {loading ? "Signing in..." : "Sign In"}
           </button>
+          {error && <p className="text-red-600 mt-4">{error}</p>}
 
           <p className="mt-6 text-center text-sm">
             Don't have an account? {}
