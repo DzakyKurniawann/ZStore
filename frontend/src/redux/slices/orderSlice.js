@@ -3,7 +3,7 @@ import axios from "axios";
 
 export const fetchUserOrder = createAsyncThunk("orders/fetchUserOrder", async(_, {rejectWithValue}) => {
   try {
-    const response = await axios.post(
+    const response = await axios.get(
       `${import.meta.env.VITE_BACKEND_URL}/api/orders/my-orders`,
       {
         headers: {
@@ -14,13 +14,13 @@ export const fetchUserOrder = createAsyncThunk("orders/fetchUserOrder", async(_,
     return response.data;
   } catch(error) {
     console.error(error);
-    return rejectWithValue(error.response.data);
+    return rejectWithValue(error.response?.data || {message: "Failed to fetch orders"});
   }
 });
 
-export const fetchOrderDetails = createAsyncThunk("orders/fetchOrderDetails", async(fetchOrderDetails, {rejectWithValue}) => {
+export const fetchOrderDetails = createAsyncThunk("orders/fetchOrderDetails", async(orderId, {rejectWithValue}) => {
   try {
-    const response = await axios.post(
+    const response = await axios.get(
       `${import.meta.env.VITE_BACKEND_URL}/api/orders/${orderId}`,
       {
         headers: {
@@ -31,7 +31,7 @@ export const fetchOrderDetails = createAsyncThunk("orders/fetchOrderDetails", as
     return response.data;
   } catch(error) {
     console.error(error);
-    return rejectWithValue(error.response.data);
+    return rejectWithValue(error.response?.data || {message: "Failed to fetch order"});
   }
 });
 
